@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>CHQ · Pantalla dividida</title>
+<style>
+:root{--bg:#0d1214;--bar:#172024;--ink:#e8eef0;--mut:#8fa1a7;--acc:#3fb6a8;--gut:#24323a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.3 system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
+button{font:inherit;color:var(--ink);background:#ffffff10;border:1px solid #ffffff26;border-radius:6px;padding:2px 10px;cursor:pointer;white-space:nowrap}
+button:hover,button:focus-visible{background:#ffffff24;outline:none}
+button.big{background:var(--acc);border-color:var(--acc);color:#04201c;font-weight:600}
+#login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+#login form{background:var(--bar);padding:28px 30px;border-radius:12px;display:flex;flex-direction:column;gap:12px;width:min(340px,90vw)}
+#login h1{margin:0;font-size:20px}
+#login input{font:16px system-ui;padding:10px 12px;border-radius:8px;border:1px solid #ffffff30;background:#0d1214;color:var(--ink)}
+#login button{padding:10px;font-size:16px}
+#login p{margin:0;min-height:1.3em;color:#ff8f7a;font-size:13px}
+body.ok #login{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="login"><form id="f">
+  <h1>CHQ · Pantalla dividida</h1>
+  <input id="clave" type="password" inputmode="numeric" placeholder="Clave" autocomplete="current-password" autofocus>
+  <button class="big" id="entrar">Entrar</button>
+  <p id="msg"></p>
+</form></div>
+
+<style>
+#grid{position:absolute;inset:0;display:grid;gap:4px;padding:4px;grid-template-columns:62fr 38fr;grid-template-rows:1fr 1fr}
+.pane{position:relative;display:flex;flex-direction:column;background:#000;overflow:hidden;border-radius:4px}
+#po{grid-column:1;grid-row:1 / 3}#ind{grid-column:2;grid-row:1}#sec{grid-column:2;grid-row:2}
+.ph{display:flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 10px;background:var(--bar);flex:none}
+.ph span{margin-right:auto;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph em{font-style:normal;color:var(--mut);font-size:12px;white-space:nowrap}
+.vp{position:relative;flex:1;overflow:hidden;background:#fff}
+.vp iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
+.pane.max{position:fixed;inset:0;z-index:10;border-radius:0}
+</style>
+<div id="grid"></div>
+
+<style>
+#mbtn{position:fixed;left:10px;bottom:10px;z-index:20;font-size:18px;padding:6px 12px;background:#172024e6;border-color:#ffffff40}
+#mbtn.on{background:var(--acc);color:#04201c;border-color:var(--acc)}
+#mbtn small{font-size:12px;margin-left:6px;font-weight:600;max-width:220px;display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#music{position:fixed;left:10px;bottom:58px;z-index:21;width:min(420px,92vw);max-height:min(560px,80vh);display:flex;flex-direction:column;gap:10px;background:var(--bar);border:1px solid #ffffff30;border-radius:12px;padding:14px}
+#music.hide{left:-9999px}
+#music.mini{width:auto;max-width:min(520px,92vw);padding:8px 10px;gap:6px;bottom:10px;left:64px;flex-direction:row;align-items:center;flex-wrap:wrap}
+#music.mini h2{font-size:14px;flex:1 1 auto}
+#music.mini h2 span#mtit{display:none}
+#music.mini #mnom{display:inline}
+#music.mini .tabs,#music.mini #radio,#music.mini .note,#music.mini #yt>:not(#ytbox){display:none!important}
+#music.mini #yt{display:flex!important;position:absolute;left:-9999px;width:320px}
+#music.mini .row{flex:0 0 150px}
+#mnom{display:none;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+#mmin .a{display:none}#music.mini #mmin .a{display:inline}#music.mini #mmin .b{display:none}
+#music h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+#music h2 span{margin-right:auto}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;padding:7px}.tabs button.sel{background:var(--acc);color:#04201c;border-color:var(--acc);font-weight:600}
+#music input[type=text]{width:100%;font:15px system-ui;padding:8px 10px;border-radius:8px;border:1px solid #ffffff30;background:#0d1214;color:var(--ink)}
+#lista{overflow:auto;display:flex;flex-direction:column;gap:4px;min-height:80px;max-height:300px}
+#lista button{text-align:left;padding:8px 10px;display:flex;gap:8px;align-items:center;white-space:normal}
+#lista button.sel{background:#3fb6a833;border-color:var(--acc)}
+#lista button small{color:var(--mut);margin-left:auto;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center}
+.row input[type=range]{flex:1;accent-color:var(--acc)}
+#yt{display:flex;flex-direction:column;gap:8px}
+#ytbox{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
+#ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.note{color:var(--mut);font-size:12px;margin:0}
+.pres{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+<button id="mbtn" title="Música de fondo">♪<small id="mnow"></small></button>
+<div id="music" class="hide">
+  <h2><span id="mtit">Música de fondo</span><span id="mnom">♪ Sin música</span><button id="mstop" title="Detener música">■ Detener</button><button id="mmin" title="Minimizar / abrir"><span class="b">– Minimizar</span><span class="a">⤢ Abrir</span></button><button id="mclose" title="Ocultar (la música sigue)">✕</button></h2>
+  <div class="tabs"><button data-t="radio" class="sel">Radio</button><button data-t="yt">YouTube</button></div>
+  <div id="radio" style="display:flex;flex-direction:column;gap:8px">
+    <input type="text" id="buscar" placeholder="Buscar emisora (ej. Cooperativa)">
+    <div id="lista"><p class="note">Cargando emisoras chilenas…</p></div>
+  </div>
+  <div id="yt" style="display:none">
+    <div class="row"><input type="text" id="ylink" placeholder="Pega un link de YouTube"><button class="big" id="yplay">▶</button></div>
+    <div class="pres" id="ypres"></div>
+    <div id="ytbox"></div>
+    <p class="note">Sirve con videos, listas y transmisiones en vivo.</p>
+  </div>
+  <div class="row"><span>🔈</span><input type="range" id="vol" min="0" max="100" step="1" value="60"><span id="volv">60</span></div>
+  <p class="note" id="mmsg"></p>
+</div>
+<audio id="radioA" preload="none"></audio>
+
+<script>
+{
+// ===== Clave única para las tres pantallas =====
+const CIFRADOS=[
+  {ls:'visorPO_llave_1c3b364a0c823972d2d6c63819af8e97',sal:'1c3b364a0c823972d2d6c63819af8e97',bin:'https://hathansahumada.github.io/visor-po-chq/datos.bin'},
+  {ls:'indicadoresCHQ_llave_2d3c065067fe7f456a001d7fc911f1f3',sal:'2d3c065067fe7f456a001d7fc911f1f3'}
+];
+const MIA='chqPantalla_ok';
+const hex2b=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const b2hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function derivar(clave,sal){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave),'PBKDF2',false,['deriveBits']);
+  return b2hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:hex2b(sal),iterations:250000,hash:'SHA-256'},base,256));
+}
+async function probar(llave,url){
+  const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('descarga');
+  const b=new Uint8Array(await r.arrayBuffer());
+  const k=await crypto.subtle.importKey('raw',hex2b(llave),'AES-GCM',false,['decrypt']);
+  await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));
+}
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+document.getElementById('f').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const clave=document.getElementById('clave').value.trim(),msg=document.getElementById('msg'),bt=document.getElementById('entrar');
+  if(!clave){msg.textContent='Escribe la clave.';return}
+  bt.disabled=true;bt.textContent='Abriendo…';msg.textContent='';
+  try{
+    const llaves=await Promise.all(CIFRADOS.map(c=>derivar(clave,c.sal)));
+    try{await probar(llaves[0],CIFRADOS[0].bin)}
+    catch(e){if(e.message!=='descarga'){msg.textContent='Clave incorrecta.';bt.disabled=false;bt.textContent='Entrar';return}}
+    CIFRADOS.forEach((c,i)=>ss.set(c.ls,llaves[i]));
+    ss.set(MIA,'1');
+    iniciar();
+  }catch(e){msg.textContent='No se pudo abrir. Recarga la página.';bt.disabled=false;bt.textContent='Entrar'}
+});
+
+// ===== Pantallas =====
+const SITES=[
+  {id:'po', name:'Visor PO · Fallas en vivo',url:'https://hathansahumada.github.io/visor-po-chq/'},
+  {id:'ind',name:'Indicadores CHQ',url:'https://hathansahumada.github.io/indicadores-chq22/'},
+  {id:'sec',name:'SEC · Clientes sin suministro',url:'https://hathansahumada.github.io/sec-tv/?v=2'}
+];
+// Ancho "de monitor" con que se dibuja cada pantalla antes de achicarla para que quepa entera
+const ANCHO_VIRTUAL=1280;
+const hora=()=>new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
+let iniciado=false;
+
+function ajustar(p){
+  const vp=p.querySelector('.vp'),fr=vp.querySelector('iframe');
+  const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;
+  const s=p.classList.contains('max')?1:Math.min(1,w/ANCHO_VIRTUAL);
+  fr.style.width=(w/s)+'px';fr.style.height=(h/s)+'px';fr.style.transform='scale('+s+')';
+}
+const ro=new ResizeObserver(es=>es.forEach(e=>ajustar(e.target.closest('.pane'))));
+
+function volverTodas(){
+  document.querySelectorAll('.pane.max').forEach(x=>{x.classList.remove('max');x.querySelector('[data-a=max]').textContent='⤢ Agrandar';ajustar(x)});
+}
+
+function iniciar(){
+  if(iniciado)return;iniciado=true;
+  document.body.classList.add('ok');
+  const grid=document.getElementById('grid');
+  for(const s of SITES){
+    const p=document.createElement('div');
+    p.className='pane';p.id=s.id;
+    p.innerHTML='<div class="ph"><span></span><em></em>'+
+      '<button data-a="reload" title="Recargar solo esta pantalla">↻</button>'+
+      '<button data-a="max" class="big">⤢ Agrandar</button></div>'+
+      '<div class="vp"><iframe allow="fullscreen; screen-wake-lock"></iframe></div>';
+    p.querySelector('span').textContent=s.name;
+    const fr=p.querySelector('iframe'),em=p.querySelector('em'),bm=p.querySelector('[data-a=max]');
+    fr.addEventListener('load',()=>{em.textContent='cargado '+hora()});
+    fr.src=s.url;
+    p.addEventListener('click',e=>{
+      const a=e.target.closest('button')?.dataset.a;
+      if(a==='reload'){em.textContent='cargando…';fr.src=s.url}
+      if(a==='max'){
+        const on=!p.classList.contains('max');
+        volverTodas();
+        if(on){p.classList.add('max');bm.textContent='↙ Volver';ajustar(p)}
+      }
+    });
+    grid.appendChild(p);
+    ro.observe(p.querySelector('.vp'));
+    // Recarga de seguridad de cada pantalla cada 60 min (escalonadas; la música no se corta)
+    setInterval(()=>{if(!p.classList.contains('max')){em.textContent='cargando…';fr.src=s.url}},60*60000+SITES.indexOf(s)*120000);
+  }
+  despierto();
+  reanudarMusica();
+}
+
+// ===== Pantalla siempre encendida =====
+let wlock=null;
+async function despierto(){
+  if(!iniciado)return;
+  try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wlock){
+    wlock=await navigator.wakeLock.request('screen');wlock.addEventListener('release',()=>{wlock=null});
+  }}catch(e){}
+  try{let v=document.getElementById('nsv');
+    if(!v){const c=document.createElement('canvas');c.width=c.height=2;const st=c.captureStream?c.captureStream(1):null;
+      if(st){v=document.createElement('video');v.id='nsv';v.muted=true;v.loop=true;v.playsInline=true;
+        v.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';v.srcObject=st;document.body.appendChild(v);
+        setInterval(()=>{const x=c.getContext('2d');x.fillStyle='#'+Math.floor(Math.random()*999);x.fillRect(0,0,2,2)},20000)}}
+    if(v&&v.paused){const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',despierto);
+addEventListener('click',despierto);
+setInterval(despierto,60000);
+
+// ===== Música =====
+const MK='chqPantalla_musica';
+const $=id=>document.getElementById(id);
+const audio=$('radioA'),panel=$('music'),mbtn=$('mbtn'),mnow=$('mnow'),mmsg=$('mmsg');
+let st=Object.assign({tipo:null,url:'',nombre:'',yt:'',vol:60},ls.get(MK)||{});
+const guardar=()=>ls.set(MK,st);
+$('vol').value=st.vol;$('volv').textContent=st.vol;audio.volume=st.vol/100;
+
+mbtn.addEventListener('click',()=>{panel.classList.toggle('hide');if(!panel.classList.contains('hide'))cargarRadios()});
+// Tres estados del cuadro de música: oculto, minimizado (barra chica) y abierto. Se recuerda.
+function vistaMusica(v){
+  panel.classList.toggle('hide',v==='oculto');panel.classList.toggle('mini',v==='mini');
+  mbtn.style.display=v==='mini'?'none':'';
+  if(v==='abierto')cargarRadios();
+  st.vista=v;guardar();
+}
+mbtn.onclick=null;
+mbtn.addEventListener('click',e=>{e.stopImmediatePropagation();vistaMusica(panel.classList.contains('hide')?'abierto':'oculto')},true);
+$('mmin').addEventListener('click',()=>vistaMusica(panel.classList.contains('mini')?'abierto':'mini'));
+$('mclose').addEventListener('click',()=>vistaMusica('oculto'));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('sel',x===b));
+  $('radio').style.display=b.dataset.t==='radio'?'flex':'none';$('yt').style.display=b.dataset.t==='yt'?'flex':'none';
+}));
+function marcar(){
+  const on=!!st.tipo;mbtn.classList.toggle('on',on);mnow.textContent=on?st.nombre:'';
+  document.querySelectorAll('#lista button').forEach(b=>b.classList.toggle('sel',st.tipo==='radio'&&b.dataset.u===st.url));
+}
+function detener(){
+  audio.pause();audio.removeAttribute('src');audio.load();
+  $('ytbox').innerHTML='';
+}
+$('mstop').addEventListener('click',()=>{detener();st.tipo=null;st.nombre='';guardar();marcar();mmsg.textContent=''});
+$('vol').addEventListener('input',e=>{
+  st.vol=+e.target.value;$('volv').textContent=st.vol;audio.volume=st.vol/100;guardar();
+  ytCmd('setVolume',[st.vol]);
+});
+
+// --- Radio (emisoras chilenas de radio-browser.info, solo las que transmiten por https) ---
+let radios=null;
+const SERV=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://de2.api.radio-browser.info'];
+async function cargarRadios(){
+  if(radios)return;radios=[];
+  for(const s of SERV){
+    try{
+      const r=await fetch(s+'/json/stations/search?countrycode=CL&hidebroken=true&order=clickcount&reverse=true&limit=300');
+      if(!r.ok)continue;
+      const d=await r.json(),vistos=new Set();
+      radios=d.filter(x=>(x.url_resolved||'').startsWith('https://')).filter(x=>{const k=x.name.trim().toLowerCase();if(vistos.has(k))return false;vistos.add(k);return true})
+        .map(x=>({n:x.name.trim(),u:x.url_resolved,c:x.state||''}));
+      break;
+    }catch(e){}
+  }
+  pintar();
+}
+function pintar(){
+  const L=$('lista'),q=$('buscar').value.trim().toLowerCase();
+  L.innerHTML='';
+  if(!radios.length){L.innerHTML='<p class="note">No se pudo cargar la lista de radios. Prueba la pestaña YouTube.</p>';return}
+  const f=radios.filter(x=>!q||x.n.toLowerCase().includes(q)||x.c.toLowerCase().includes(q)).slice(0,80);
+  if(!f.length){L.innerHTML='<p class="note">No encontré esa emisora.</p>';return}
+  for(const x of f){
+    const b=document.createElement('button');b.dataset.u=x.u;
+    const t=document.createElement('span');t.textContent=x.n;b.appendChild(t);
+    if(x.c){const c=document.createElement('small');c.textContent=x.c;b.appendChild(c)}
+    b.addEventListener('click',()=>tocarRadio(x.u,x.n));
+    L.appendChild(b);
+  }
+  marcar();
+}
+$('buscar').addEventListener('input',()=>{if(radios)pintar()});
+function tocarRadio(u,n){
+  detener();st.tipo='radio';st.url=u;st.nombre=n;guardar();marcar();
+  mmsg.textContent='Conectando con '+n+'…';
+  audio.src=u;audio.volume=st.vol/100;
+  const pr=audio.play();
+  if(pr&&pr.then)pr.then(()=>{mmsg.textContent='Sonando: '+n}).catch(e=>{
+    mmsg.textContent=e&&e.name==='NotAllowedError'?'Toca ♪ y elige la emisora para que suene.':'Esa emisora no respondió. Prueba otra.'});
+}
+audio.addEventListener('error',()=>{if(st.tipo==='radio'&&audio.getAttribute('src'))mmsg.textContent='Esa emisora no respondió. Prueba otra.'});
+// Si la radio se corta, reintenta sola
+audio.addEventListener('stalled',()=>{if(st.tipo==='radio')setTimeout(()=>{if(st.tipo==='radio'&&audio.paused){audio.src=st.url;audio.play().catch(()=>{})}},5000)});
+
+// --- YouTube ---
+const PRESETS=[{n:'Lofi Girl (en vivo)',l:'https://www.youtube.com/watch?v=jfKfPfyJRdk'}];
+PRESETS.forEach(p=>{const b=document.createElement('button');b.textContent=p.n;b.addEventListener('click',()=>{$('ylink').value=p.l;tocarYT(p.l)});$('ypres').appendChild(b)});
+function ytSrc(link){
+  let u;try{u=new URL(link.trim())}catch(e){return null}
+  const list=u.searchParams.get('list');
+  let id=u.searchParams.get('v');
+  if(!id&&u.hostname.includes('youtu.be'))id=u.pathname.slice(1);
+  if(!id){const m=u.pathname.match(/\/(?:live|embed|shorts)\/([\w-]{6,})/);if(m)id=m[1]}
+  const base='https://www.youtube.com/embed/';
+  const q='autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin='+encodeURIComponent(location.origin);
+  if(id)return base+encodeURIComponent(id)+'?'+q+'&loop=1&playlist='+encodeURIComponent(id)+(list?'&list='+encodeURIComponent(list):'');
+  if(list)return base+'videoseries?'+q+'&loop=1&list='+encodeURIComponent(list);
+  return null;
+}
+function ytCmd(func,args){
+  const fr=$('ytbox').querySelector('iframe');
+  if(fr)try{fr.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*')}catch(e){}
+}
+function tocarYT(link){
+  const src=ytSrc(link);
+  if(!src){mmsg.textContent='Ese link no parece de YouTube.';return}
+  detener();st.tipo='yt';st.yt=link;st.nombre='YouTube';guardar();marcar();
+  const fr=document.createElement('iframe');
+  fr.allow='autoplay; encrypted-media';fr.src=src;
+  fr.addEventListener('load',()=>{setTimeout(()=>{ytCmd('setVolume',[st.vol]);ytCmd('playVideo')},1500)});
+  $('ytbox').appendChild(fr);
+  mmsg.textContent='Sonando desde YouTube. Puedes cerrar este cuadro y sigue sonando.';
+}
+$('yplay').addEventListener('click',()=>tocarYT($('ylink').value));
+$('ylink').addEventListener('keydown',e=>{if(e.key==='Enter')tocarYT($('ylink').value)});
+if(st.yt)$('ylink').value=st.yt;
+
+function reanudarMusica(){
+  marcar();
+  if(st.tipo==='radio'&&st.url)tocarRadio(st.url,st.nombre);
+  else if(st.tipo==='yt'&&st.yt){
+    document.querySelector('.tabs [data-t=yt]').click();tocarYT(st.yt);
+  }
+}
+
+// ===== Teclas: Esc vuelve a la vista dividida; F pantalla completa; M música =====
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input'))return;
+  const k=e.key.toLowerCase();
+  if(k==='escape'){volverTodas();panel.classList.add('hide')}
+  if(k==='f'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(err){}}
+  if(k==='m')mbtn.click();
+});
+
+if(ss.get(MIA))iniciar();
+}
+</script>
+</body>
+</html>
