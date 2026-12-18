@@ -72,7 +72,13 @@ body.ok #login{display:none}
 #ytbox{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
 #ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .note{color:var(--mut);font-size:12px;margin:0}
-.pres{display:flex;flex-wrap:wrap;gap:6px}
+.pres{display:flex;flex-direction:column;gap:4px;max-height:230px;overflow:auto;margin:6px 0}
+.pres button{text-align:left;width:100%;padding:7px 10px}
+.pres button.on{background:#3bb3a3;color:#06201c;font-weight:600}
+#yres{display:flex;flex-direction:column;gap:4px;max-height:190px;overflow:auto;margin:6px 0}
+#yres button{display:flex;align-items:center;gap:8px;text-align:left;width:100%;padding:4px}
+#yres img{width:64px;height:36px;object-fit:cover;border-radius:4px;flex:none}
+#yres span{font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 </style>
 <button id="mbtn" title="Música de fondo">♪<small id="mnow"></small></button>
 <div id="music" class="hide">
@@ -83,10 +89,11 @@ body.ok #login{display:none}
     <div id="lista"><p class="note">Cargando emisoras chilenas…</p></div>
   </div>
   <div id="yt" style="display:none">
-    <div class="row"><input type="text" id="ylink" placeholder="Pega un link de YouTube"><button class="big" id="yplay">▶</button></div>
+    <div class="row"><input type="text" id="ylink" placeholder="Escribe qué buscar o pega un link"><button class="big" id="yplay">▶</button></div>
     <div class="pres" id="ypres"></div>
+    <div id="yres"></div>
     <div id="ytbox"></div>
-    <p class="note">Sirve con videos, listas y transmisiones en vivo.</p>
+    <p class="note">Busca por nombre (ej. Luis Miguel) o pega un link de un video, lista o transmisión en vivo.</p>
   </div>
   <div class="row"><span>🔈</span><input type="range" id="vol" min="0" max="100" step="1" value="60"><span id="volv">60</span></div>
   <p class="note" id="mmsg"></p>
@@ -238,7 +245,7 @@ function detener(){
   audio.pause();audio.removeAttribute('src');audio.load();
   $('ytbox').innerHTML='';
 }
-$('mstop').addEventListener('click',()=>{detener();st.tipo=null;st.nombre='';guardar();marcar();mmsg.textContent=''});
+$('mstop').addEventListener('click',()=>{detener();marcarMix('');st.tipo=null;st.nombre='';guardar();marcar();mmsg.textContent=''});
 $('vol').addEventListener('input',e=>{
   st.vol=+e.target.value;$('volv').textContent=st.vol;audio.volume=st.vol/100;guardar();
   ytCmd('setVolume',[st.vol]);
@@ -246,6 +253,11 @@ $('vol').addEventListener('input',e=>{
 
 // --- Radio (emisoras chilenas de radio-browser.info, solo las que transmiten por https) ---
 let radios=null;
+// Emisoras fijas: siempre arriba, no dependen del directorio (señales oficiales de cada radio)
+const FIJAS=[
+  {n:'Carolina',u:'https://mdstrm.com/audio/637f68ddce4b1208597d8a86/icecast.audio',c:'99.3 FM'},
+  {n:'Pudahuel',u:'https://playerservices.streamtheworld.com/api/livestream-redirect/PUDAHUELAAC.aac',c:'90.5 FM'},
+  {n:'Digital FM',u:'https://redirector.dps.live/digitalfm/aac/icecast.audio',c:'Señal nacional'}];
 const SERV=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://de2.api.radio-browser.info'];
 async function cargarRadios(){
   if(radios)return;radios=[];
@@ -259,6 +271,7 @@ async function cargarRadios(){
       break;
     }catch(e){}
   }
+  radios=FIJAS.concat(radios.filter(x=>!/carolina|pudahuel|^(radio )?digital ?fm/i.test(x.n)));
   pintar();
 }
 function pintar(){
@@ -290,8 +303,21 @@ audio.addEventListener('error',()=>{if(st.tipo==='radio'&&audio.getAttribute('sr
 audio.addEventListener('stalled',()=>{if(st.tipo==='radio')setTimeout(()=>{if(st.tipo==='radio'&&audio.paused){audio.src=st.url;audio.play().catch(()=>{})}},5000)});
 
 // --- YouTube ---
-const PRESETS=[{n:'Lofi Girl (en vivo)',l:'https://www.youtube.com/watch?v=jfKfPfyJRdk'}];
-PRESETS.forEach(p=>{const b=document.createElement('button');b.textContent=p.n;b.addEventListener('click',()=>{$('ylink').value=p.l;tocarYT(p.l)});$('ypres').appendChild(b)});
+const PRESETS=[
+  {n:'Classic Project · Vinilo Vol 1',l:'https://www.youtube.com/watch?v=Sz-41HyKTO8&list=RDSz-41HyKTO8'},
+  {n:'Classic Project · Rock Latino',l:'https://www.youtube.com/watch?v=Nhi4Sao7cc4&list=RDNhi4Sao7cc4'},
+  {n:'Classic Project · Techno pop 90s',l:'https://www.youtube.com/watch?v=WSUJnPLIbzU&list=RDWSUJnPLIbzU'},
+  {n:'Classic Project · Reggaetón',l:'https://www.youtube.com/watch?v=BFGtevm6mR4&list=RDBFGtevm6mR4'},
+  {n:'Classic Project · Disco 70s-80s',l:'https://www.youtube.com/watch?v=FMEsoC2SAFc&list=RDFMEsoC2SAFc'},
+  {n:'Simply Red · Baladas',l:'https://www.youtube.com/watch?v=hxmYFinX5YM&list=RDhxmYFinX5YM'},
+  {n:'Bacilos · Mix',l:'https://www.youtube.com/watch?v=E4nZOWDyy00&list=RDE4nZOWDyy00'},
+  {n:'The Beatles · Grandes éxitos',l:'https://www.youtube.com/watch?v=uSo2dagQ8EE&list=RDuSo2dagQ8EE'},
+  {n:'Don Omar · Reggaetón',l:'https://www.youtube.com/watch?v=y_Eh01XRc_8&list=RDy_Eh01XRc_8'},
+  {n:'Románticas en español 2000',l:'https://www.youtube.com/watch?v=bEmHCGDK0Js&list=RDbEmHCGDK0Js'},
+  {n:'Avicii · Lo mejor',l:'https://www.youtube.com/watch?v=ZqBFKDIOnHs&list=RDZqBFKDIOnHs'},
+  {n:'Lofi Girl (en vivo)',l:'https://www.youtube.com/watch?v=jfKfPfyJRdk'}];
+PRESETS.forEach(p=>{const b=document.createElement('button');b.textContent=p.n;b.dataset.l=p.l;b.addEventListener('click',()=>{$('ylink').value=p.l;tocarYT(p.l)});$('ypres').appendChild(b)});
+function marcarMix(l){[...$('ypres').children].forEach(b=>b.classList.toggle('on',b.dataset.l===l))}
 function ytSrc(link){
   let u;try{u=new URL(link.trim())}catch(e){return null}
   const list=u.searchParams.get('list');
@@ -300,7 +326,8 @@ function ytSrc(link){
   if(!id){const m=u.pathname.match(/\/(?:live|embed|shorts)\/([\w-]{6,})/);if(m)id=m[1]}
   const base='https://www.youtube.com/embed/';
   const q='autoplay=1&enablejsapi=1&playsinline=1&rel=0&origin='+encodeURIComponent(location.origin);
-  if(id)return base+encodeURIComponent(id)+'?'+q+'&loop=1&playlist='+encodeURIComponent(id)+(list?'&list='+encodeURIComponent(list):'');
+  if(id&&list)return base+encodeURIComponent(id)+'?'+q+'&list='+encodeURIComponent(list);
+  if(id)return base+encodeURIComponent(id)+'?'+q+'&loop=1&playlist='+encodeURIComponent(id);
   if(list)return base+'videoseries?'+q+'&loop=1&list='+encodeURIComponent(list);
   return null;
 }
@@ -308,14 +335,37 @@ function ytCmd(func,args){
   const fr=$('ytbox').querySelector('iframe');
   if(fr)try{fr.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*')}catch(e){}
 }
+// Búsqueda por nombre. Con llave de YouTube busca aquí mismo; sin llave abre la búsqueda en YouTube.
+// Para buscar aquí: pega entre las comillas una llave de "YouTube Data API v3" (restringida a hathansahumada.github.io).
+const YT_KEY='';
+async function buscarYT(q){
+  $('yres').innerHTML='';
+  if(!YT_KEY){window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank');
+    mmsg.textContent='Abrí la búsqueda en YouTube en otra pestaña. Elige el video, copia el link y pégalo aquí.';return}
+  mmsg.textContent='Buscando «'+q+'»…';
+  try{
+    const u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=8&q='+encodeURIComponent(q)+'&key='+YT_KEY;
+    const j=await (await fetch(u)).json();
+    if(j.error)throw new Error(j.error.message);
+    const it=(j.items||[]).filter(x=>x.id&&x.id.videoId);
+    if(!it.length){mmsg.textContent='No encontré nada con «'+q+'». Prueba con otras palabras.';return}
+    it.forEach(x=>{const b=document.createElement('button'),im=document.createElement('img'),t=document.createElement('span');
+      im.src=x.snippet.thumbnails&&x.snippet.thumbnails.default?x.snippet.thumbnails.default.url:'';im.alt='';
+      const tmp=document.createElement('textarea');tmp.innerHTML=x.snippet.title;t.textContent=tmp.value;
+      b.append(im,t);b.title=t.textContent;
+      b.addEventListener('click',()=>{const l='https://www.youtube.com/watch?v='+x.id.videoId;$('ylink').value=l;tocarYT(l)});
+      $('yres').appendChild(b)});
+    $('yres').firstChild.click();
+  }catch(e){mmsg.textContent='No se pudo buscar en YouTube ('+(e&&e.message||e)+').'}
+}
 function tocarYT(link){
   const src=ytSrc(link);
-  if(!src){mmsg.textContent='Ese link no parece de YouTube.';return}
-  detener();st.tipo='yt';st.yt=link;st.nombre='YouTube';guardar();marcar();
+  if(!src){if(link.trim()&&!/^\s*(https?:|www\.|youtu)/i.test(link))buscarYT(link.trim());else mmsg.textContent='Ese link no parece de YouTube.';return}
+  detener();marcarMix(link);st.tipo='yt';st.yt=link;st.nombre=(PRESETS.find(p=>p.l===link)||{n:'YouTube'}).n;guardar();marcar();
   const fr=document.createElement('iframe');
   fr.allow='autoplay; encrypted-media';fr.src=src;
   fr.addEventListener('load',()=>{setTimeout(()=>{ytCmd('setVolume',[st.vol]);ytCmd('playVideo')},1500)});
-  $('ytbox').appendChild(fr);
+  $('ytbox').innerHTML='';$('ytbox').appendChild(fr);
   mmsg.textContent='Sonando desde YouTube. Puedes cerrar este cuadro y sigue sonando.';
 }
 $('yplay').addEventListener('click',()=>tocarYT($('ylink').value));
