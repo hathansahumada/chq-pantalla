@@ -253,7 +253,7 @@ function marcar(){
 }
 function detener(){
   audio.pause();audio.removeAttribute('src');audio.load();
-  $('ytbox').innerHTML='';
+  $('ytbox').innerHTML='';cerrarYT();
 }
 $('mstop').addEventListener('click',()=>{detener();marcarMix('');st.tipo=null;st.nombre='';guardar();marcar();mmsg.textContent=''});
 $('vol').addEventListener('input',e=>{
@@ -377,17 +377,24 @@ async function buscarYT(q){
     $('yres').firstChild.click();
   }catch(e){mmsg.textContent='No se pudo buscar en YouTube ('+(e&&e.message||e)+').'}
 }
-function tocarYT(link){
+// YouTube suena en una ventana chica aparte: así funcionan también los videos que su dueño
+// bloqueó para reproducirse dentro de otras páginas.
+let ventanaYT=null;
+function urlYT(link){const u=new URL(link.trim());let id=u.searchParams.get('v');const list=u.searchParams.get('list');
+  if(!id&&u.hostname.includes('youtu.be'))id=u.pathname.slice(1);
+  if(!id){const m=u.pathname.match(/\/(?:live|embed|shorts)\/([\w-]{6,})/);if(m)id=m[1]}
+  if(id)return 'https://www.youtube.com/watch?v='+encodeURIComponent(id)+(list?'&list='+encodeURIComponent(list):'');
+  return 'https://www.youtube.com/playlist?list='+encodeURIComponent(list)}
+function cerrarYT(){try{if(ventanaYT&&!ventanaYT.closed)ventanaYT.close()}catch(e){}ventanaYT=null}
+function tocarYT(link,auto){
   const src=ytSrc(link);
   if(!src){if(link.trim()&&!/^\s*(https?:|www\.|youtu)/i.test(link))buscarYT(link.trim());else mmsg.textContent='Ese link no parece de YouTube.';return}
   detener();marcarMix(link);st.tipo='yt';st.yt=link;st.nombre=(PRESETS.find(p=>p.l===link)||{n:'YouTube'}).n;guardar();marcar();
-  const fr=document.createElement('iframe');
-  fr.allow='autoplay; encrypted-media';fr.src=src;
-  fr.addEventListener('load',()=>{setTimeout(()=>{ytCmd('setVolume',[st.vol]);ytCmd('playVideo')},1500);
-    // pide a YouTube que avise si el video no se puede reproducir aquí (la ventana está escondida, así que se avisa en el panel)
-    let k=0;const t=setInterval(()=>{if(++k>20||!fr.isConnected)return clearInterval(t);try{fr.contentWindow.postMessage('{"event":"listening","id":1}','*')}catch(e){}},500)});
-  $('ytbox').innerHTML='';$('ytbox').appendChild(fr);
-  mmsg.textContent='Sonando desde YouTube. Puedes cerrar este cuadro y sigue sonando.';
+  if(auto){mmsg.textContent='Si «'+st.nombre+'» dejó de sonar, tócalo de nuevo.';return}
+  const w=window.open(urlYT(link),'chqmusica','popup,width=520,height=340,left=20,top=20');
+  if(!w){mmsg.textContent='El navegador bloqueó la ventana de música. Permite las ventanas emergentes para esta página y toca el mix de nuevo.';return}
+  ventanaYT=w;try{window.focus()}catch(e){}
+  mmsg.textContent='Sonando «'+st.nombre+'» en una ventana chica de YouTube. Puedes minimizarla, pero no la cierres. El volumen se ajusta en esa ventana.';
 }
 $('yplay').addEventListener('click',()=>tocarYT($('ylink').value));
 $('ylink').addEventListener('keydown',e=>{if(e.key==='Enter')tocarYT($('ylink').value)});
@@ -397,7 +404,7 @@ function reanudarMusica(){
   marcar();
   if(st.tipo==='radio'&&st.url)tocarRadio(st.url,st.nombre);
   else if(st.tipo==='yt'&&st.yt){
-    document.querySelector('.tabs [data-t=yt]').click();tocarYT(st.yt);
+    tocarYT(st.yt,true);
   }
 }
 
