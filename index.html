@@ -69,10 +69,17 @@ body.ok #login{display:none}
 .row{display:flex;gap:8px;align-items:center}
 .row input[type=range]{flex:1;accent-color:var(--acc)}
 #yt{display:flex;flex-direction:column;gap:8px}
+/* un solo panel: radios fijas arriba y mixes de YouTube abajo */
+.tabs,#radio{display:none!important}#yt{display:block!important}
+#ytbox:empty{display:none}
+.pres .tit{font-size:12px;color:var(--mut);margin:6px 2px 0;text-transform:uppercase;letter-spacing:.04em}
+.pres .tit:first-child{margin-top:0}
+.pres button small{float:right;color:var(--mut);font-weight:400}
+.pres button.on small{color:#06201c}
 #ytbox{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
 #ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .note{color:var(--mut);font-size:12px;margin:0}
-.pres{display:flex;flex-direction:column;gap:4px;max-height:230px;overflow:auto;margin:6px 0}
+.pres{display:flex;flex-direction:column;gap:4px;max-height:340px;overflow:auto;margin:6px 0}
 .pres button{text-align:left;width:100%;padding:7px 10px}
 .pres button.on{background:#3bb3a3;color:#06201c;font-weight:600}
 #yres{display:flex;flex-direction:column;gap:4px;max-height:190px;overflow:auto;margin:6px 0}
@@ -93,7 +100,7 @@ body.ok #login{display:none}
     <div class="pres" id="ypres"></div>
     <div id="yres"></div>
     <div id="ytbox"></div>
-    <p class="note">Busca por nombre (ej. Luis Miguel) o pega un link de un video, lista o transmisión en vivo.</p>
+    <p class="note">Elige una radio o un mix. Arriba puedes buscar por nombre o pegar otro link de YouTube.</p>
   </div>
   <div class="row"><span>🔈</span><input type="range" id="vol" min="0" max="100" step="1" value="60"><span id="volv">60</span></div>
   <p class="note" id="mmsg"></p>
@@ -240,6 +247,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 function marcar(){
   const on=!!st.tipo;mbtn.classList.toggle('on',on);mnow.textContent=on?st.nombre:'';
   document.querySelectorAll('#lista button').forEach(b=>b.classList.toggle('sel',st.tipo==='radio'&&b.dataset.u===st.url));
+  document.querySelectorAll('#ypres button[data-u]').forEach(b=>b.classList.toggle('on',st.tipo==='radio'&&b.dataset.u===st.url));
 }
 function detener(){
   audio.pause();audio.removeAttribute('src');audio.load();
@@ -259,7 +267,8 @@ const FIJAS=[
   {n:'Pudahuel',u:'https://playerservices.streamtheworld.com/api/livestream-redirect/PUDAHUELAAC.aac',c:'90.5 FM'},
   {n:'Digital FM',u:'https://redirector.dps.live/digitalfm/aac/icecast.audio',c:'Señal nacional'}];
 const SERV=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://de2.api.radio-browser.info'];
-async function cargarRadios(){
+async function cargarRadios(){return; // ya no se usa el directorio: solo las 3 radios fijas
+
   if(radios)return;radios=[];
   for(const s of SERV){
     try{
@@ -316,8 +325,12 @@ const PRESETS=[
   {n:'Románticas en español 2000',l:'https://www.youtube.com/watch?v=bEmHCGDK0Js&list=RDbEmHCGDK0Js'},
   {n:'Avicii · Lo mejor',l:'https://www.youtube.com/watch?v=ZqBFKDIOnHs&list=RDZqBFKDIOnHs'},
   {n:'Lofi Girl (en vivo)',l:'https://www.youtube.com/watch?v=jfKfPfyJRdk'}];
+(()=>{const t=document.createElement('div');t.className='tit';t.textContent='Radios';$('ypres').appendChild(t);
+  FIJAS.forEach(x=>{const b=document.createElement('button');b.dataset.u=x.u;b.textContent=x.n;const c=document.createElement('small');c.textContent=x.c;b.appendChild(c);
+    b.addEventListener('click',()=>{marcarMix('');tocarRadio(x.u,x.n)});$('ypres').appendChild(b)});
+  const y=document.createElement('div');y.className='tit';y.textContent='YouTube';$('ypres').appendChild(y)})();
 PRESETS.forEach(p=>{const b=document.createElement('button');b.textContent=p.n;b.dataset.l=p.l;b.addEventListener('click',()=>{$('ylink').value=p.l;tocarYT(p.l)});$('ypres').appendChild(b)});
-function marcarMix(l){[...$('ypres').children].forEach(b=>b.classList.toggle('on',b.dataset.l===l))}
+function marcarMix(l){[...$('ypres').children].forEach(b=>{if(b.dataset.l)b.classList.toggle('on',b.dataset.l===l)})}
 function ytSrc(link){
   let u;try{u=new URL(link.trim())}catch(e){return null}
   const list=u.searchParams.get('list');
